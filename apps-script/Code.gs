@@ -1,0 +1,148 @@
+/**
+ * Provas — Aulas de Inglês
+ * Backend da planilha "Provas — Aulas de Inglês".
+ * O site do aluno (GitHub Pages) chama este Web App para:
+ *   GET  ?codigo=XXXX        -> devolve a prova SEM o gabarito
+ *   POST {codigo, aluno, respostas}  -> corrige, calcula o nível e grava em "Respostas"
+ * O gabarito fica só na planilha; o aluno nunca recebe as respostas certas.
+ */
+
+const ABA_PROVAS = 'Provas';
+const ABA_RESPOSTAS = 'Respostas';
+const NIVEIS = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const CORTE = 0.6; // precisa acertar 60% das questões de um nível para "passar" por ele
+
+function doGet(e) {
+  const codigo = norm_(e && e.parameter && e.parameter.codigo);
+  if (!codigo) return json_({ ok: true, servico: 'provas' });
+  const prova = buscarProva_(codigo);
+  if (!prova) return json_({ ok: false, erro: 'Código não encontrado. Confira com o professor.' });
+  if (prova.status !== 'aberta') return json_({ ok: false, erro: 'Esta prova está fechada no momento.' });
+  if (prova.dados.singleAttempt && jaRespondeu_(codigo)) {
+    return json_({ ok: false, erro: 'Esta prova já foi respondida. Fale com o professor se precisar refazer.' });
+  }
+  const d = prova.dados;
+  return json_({
+    ok: true,
+    prova: {
+      codigo: prova.codigo,
+      titulo: prova.titulo,
+      tipo: prova.tipo,
+      aluno: prova.aluno,
+      instrucoes: d.instructions || '',
+      duracao: d.duration || 0,
+      questoes: (d.questions || []).map(function (q) {
+        return { id: q.id, type: q.type, prompt: q.prompt, context: q.context || '', options: q.options || [] };
+      })
+    }
+  });
+}
+
+function doPost(e) {
+  let body;
+  try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, erro: 'Envio inválido.' }); }
+  const codigo = norm_(body.codigo);
+  const prova = buscarProva_(codigo);
+  if (!prova || prova.status !== 'aberta') return json_({ ok: false, erro: 'Esta prova não está mais aberta.' });
+  const nomeAluno = String(body.aluno || prova.aluno || '').trim().slice(0, 120);
+  if (!nomeAluno) return json_({ ok: false, erro: 'Escreva o seu nome antes de enviar.' });
+  const resp = body.respostas || {};
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (prova.dados.singleAttempt && jaRespondeu_(codigo)) {
+      return json_({ ok: false, erro: 'Esta prova já foi respondida.' });
+    }
+    const r = corrigir_(prova.dados, resp);
+    const nivel = prova.dados.placement ? calcularNivel_(r.porNivel) : '';
+    const id = Utilities.getUuid().slice(0, 8);
+    const aba = SpreadsheetApp.getActive().getSheetByName(ABA_RESPOSTAS);
+    aba.appendRow([
+      id,
+      Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd HH:mm'),
+      prova.codigo, prova.titulo, prova.tipo, nomeAluno, prova.clienteId,
+      r.acertos, r.total, r.total ? Math.round(r.acertos / r.total * 100) : 0,
+      nivel, JSON.stringify(resp).slice(0, 45000), JSON.stringify(r.detalhe).slice(0, 45000), ''
+    ]);
+    const saida = { ok: true, enviado: true };
+    if (prova.dados.showResult) {
+      saida.acertos = r.acertos; saida.total = r.total;
+      saida.nota = r.total ? Math.round(r.acertos / r.total * 100) : 0;
+      if (nivel) saida.nivel = nivel;
+    }
+    return json_(saida);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function corrigir_(dados, resp) {
+  let acertos = 0, total = 0;
+  const porNivel = {}, detalhe = {};
+  (dados.questions || []).forEach(function (q) {
+    const pts = q.points === undefined ? 1 : Number(q.points) || 0;
+    const dada = resp[q.id];
+    let certo = null;
+    if (q.type === 'mc') certo = dada !== undefined && dada !== '' && Number(dada) === Number(q.answer);
+    else if (q.type === 'text') {
+      const aceitas = [].concat(q.answer || []).map(norm_);
+      certo = aceitas.indexOf(norm_(dada)) >= 0;
+    }
+    if (certo !== null && pts > 0) {
+      total += pts;
+      if (certo) acertos += pts;
+      if (q.level) {
+        porNivel[q.level] = porNivel[q.level] || { a: 0, t: 0 };
+        porNivel[q.level].t += pts;
+        if (certo) porNivel[q.level].a += pts;
+      }
+    }
+    detalhe[q.id] = certo === null ? 'manual' : (certo ? 'certo' : 'errado');
+  });
+  detalhe._porNivel = porNivel;
+  return { acertos: acertos, total: total, porNivel: porNivel, detalhe: detalhe };
+}
+
+// Nível = último nível em sequência (A1, A2, B1...) em que o aluno acertou pelo menos 60%.
+function calcularNivel_(porNivel) {
+  let nivel = 'Iniciante';
+  for (let i = 0; i < NIVEIS.length; i++) {
+    const n = porNivel[NIVEIS[i]];
+    if (!n || !n.t) continue;
+    if (n.a / n.t >= CORTE) nivel = NIVEIS[i]; else break;
+  }
+  return nivel;
+}
+
+function buscarProva_(codigo) {
+  if (!codigo) return null;
+  const linhas = SpreadsheetApp.getActive().getSheetByName(ABA_PROVAS).getDataRange().getValues();
+  for (let i = 1; i < linhas.length; i++) {
+    const l = linhas[i];
+    if (norm_(l[0]) === codigo) {
+      let dados = {};
+      try { dados = JSON.parse(l[7] || '{}'); } catch (err) { dados = {}; }
+      return {
+        codigo: String(l[0]).trim().toUpperCase(), titulo: String(l[1] || ''), tipo: String(l[2] || ''),
+        aluno: String(l[3] || ''), clienteId: String(l[4] || ''),
+        status: norm_(l[5]) === 'fechada' ? 'fechada' : 'aberta', dados: dados
+      };
+    }
+  }
+  return null;
+}
+
+function jaRespondeu_(codigo) {
+  const col = SpreadsheetApp.getActive().getSheetByName(ABA_RESPOSTAS).getRange('C:C').getValues();
+  return col.some(function (c) { return norm_(c[0]) === codigo; });
+}
+
+function norm_(v) {
+  return String(v === undefined || v === null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
