@@ -3,27 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pedringlish · Provas de inglês</title>
+<title>Pedringlish · Inglês no seu ritmo</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--ink:#10201c;--mute:#5b6b66;--line:#dfe6e3;--card:#f5f8f6;--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59}
+:root{--bg:#fff;--ink:#14213d;--mute:#5a6478;--line:#dde3ec;--card:#f4f6fa;--navy:#14284b;--tint:#e8eef9;--red:#c8323c;--sky:#b9cceb}
 *{box-sizing:border-box;border-radius:0;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif}
 h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.15;margin:0}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:48px;padding:0 22px;border:1px solid var(--line);background:#fff;font-weight:600}
-button.pri{background:var(--green);border-color:var(--green);color:#fff}
+button.pri{background:var(--navy);border-color:var(--navy);color:#fff}
 button:disabled{opacity:.5;cursor:default}
-button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:2px solid var(--coral);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:2px solid var(--red);outline-offset:2px}
 input[type=text],textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);background:#fff;font-size:17px}
-header.top{background:var(--green);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+header.top{background:var(--navy);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;border-bottom:4px solid var(--red)}
+header.top .tipo{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+header.top .tipo span{background:#fff;color:var(--navy);padding:3px 10px}
+header.top .tipo small{color:var(--sky);font-size:13px;letter-spacing:0;text-transform:none;font-weight:500}
 header.top b{font:700 22px "Inter Tight",sans-serif;letter-spacing:-.01em}
-header.top span{font-size:14px;color:var(--lime)}
+header.top>span{font-size:15px;color:var(--sky)}
 .wrap{max-width:760px;margin:0 auto;padding:24px max(4vw,16px) 60px}
 .muted{color:var(--mute);font-size:15px}
-.err{background:#ffe6e1;border-left:4px solid var(--coral);padding:10px 14px;margin-top:14px;font-size:15px}
+.err{background:#ffe6e1;border-left:4px solid var(--red);padding:10px 14px;margin-top:14px;font-size:15px}
 .err:empty{display:none}
 .start{margin-top:8vh}
 .start h1{font-size:clamp(30px,6vw,44px)}
@@ -34,31 +37,31 @@ header.top span{font-size:14px;color:var(--lime)}
 .prog .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
 .prog .row b{font-weight:600}
 .track{height:6px;background:var(--line);margin-top:6px}
-.fill{height:100%;background:var(--green);width:0;transition:width .2s}
+.fill{height:100%;background:var(--navy);width:0;transition:width .2s}
 .saved{color:var(--mute)}
-.saved.ok{color:#1f6b3e}
-.intro{border-left:4px solid var(--green);background:var(--card);padding:14px 16px;margin:16px 0}
+.saved.ok{color:var(--navy)}
+.intro{border-left:4px solid var(--navy);background:var(--card);padding:14px 16px;margin:16px 0}
 .fld label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
 .q{border:1px solid var(--line);border-top:4px solid var(--line);padding:16px;margin:14px 0 0}
-.q.done{border-top-color:var(--green)}
+.q.done{border-top-color:var(--navy)}
 .q .n{font-size:13px;font-weight:600;color:var(--mute);float:left;width:100%;padding:0}
 .q .n+*{clear:both}
 .q .p{font-size:19px;font-weight:500;margin:4px 0 12px;white-space:pre-wrap}
 .q .ctx{background:var(--card);padding:12px 14px;margin-bottom:12px;white-space:pre-wrap;font-size:16px}
 .opt{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);margin-top:6px;cursor:pointer}
 .opt:hover{background:var(--card)}
-.opt input{width:20px;height:20px;accent-color:var(--green);flex:none;margin:0}
-.opt:has(input:checked){border-color:var(--green);background:var(--lime)}
+.opt input{width:20px;height:20px;accent-color:var(--navy);flex:none;margin:0}
+.opt:has(input:checked){border-color:var(--navy);background:var(--tint)}
 .nav{display:flex;justify-content:space-between;gap:10px;margin-top:26px;flex-wrap:wrap}
 .nav .sp{flex:1}
 .res{margin-top:8vh}
-.res .lvl{font:700 clamp(64px,16vw,120px)/1 "Inter Tight",sans-serif;color:var(--green);margin:16px 0}
-.res .box{border:1px solid var(--line);border-left:6px solid var(--green);padding:18px 20px;margin-top:18px}
+.res .lvl{font:700 clamp(64px,16vw,120px)/1 "Inter Tight",sans-serif;color:var(--navy);margin:16px 0}
+.res .box{border:1px solid var(--line);border-left:6px solid var(--navy);padding:18px 20px;margin-top:18px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header class="top"><b>Pedringlish</b><span>Provas de inglês</span></header>
+<header class="top"><b>Pedringlish</b><span>Inglês no seu ritmo.</span><div class="tipo" id="hTipo" hidden><span id="hTipoTxt"></span><small id="hData"></small></div></header>
 <div class="prog" id="prog" hidden><div class="in">
   <div class="row"><b id="pStep">Etapa 1 de 1</b><span id="pTxt">0 de 0 respondidas</span><span class="saved" id="pSave"></span></div>
   <div class="track"><div class="fill" id="pFill"></div></div>
@@ -132,6 +135,12 @@ async function abrir(codigo){
 
 function montar(salvo){
   $('xCode').textContent='Código ' + prova.codigo;
+  const tipo=String(prova.tipo||'').toLowerCase()==='nivelamento'?'Nivelamento':'Prova';
+  $('hTipoTxt').textContent=tipo;
+  const dt=String(prova.data||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  $('hData').textContent=dt?dt[3]+'/'+dt[2]+'/'+dt[1]:'';
+  $('hTipo').hidden=false;
+  document.title=prova.titulo+' · Pedringlish';
   $('xTitle').textContent=prova.titulo;
   $('xIntro').textContent=prova.instrucoes||'Responda as questões e toque em Enviar no final.';
   $('iName').value=salvo._nome||prova.aluno||'';

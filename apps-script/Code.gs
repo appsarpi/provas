@@ -31,6 +31,7 @@ function doGet(e) {
       codigo: prova.codigo,
       titulo: prova.titulo,
       tipo: prova.tipo,
+      data: d.date || '',
       aluno: prova.aluno,
       instrucoes: d.instructions || '',
       questoes: (d.questions || []).map(function (q) {
