@@ -34,8 +34,9 @@ function doGet(e) {
       data: d.date || '',
       aluno: prova.aluno,
       instrucoes: d.instructions || '',
+      etapas: !!d.staged,
       questoes: (d.questions || []).map(function (q) {
-        return { id: q.id, type: q.type, prompt: q.prompt, context: q.context || '', options: q.options || [] };
+        return { id: q.id, type: q.type, prompt: q.prompt, context: q.context || '', options: q.options || [], etapa: d.staged ? (q.level || 'final') : '' };
       })
     }
   });
@@ -50,6 +51,15 @@ function doPost(e) {
   const nomeAluno = String(body.aluno || prova.aluno || '').trim().slice(0, 120);
   if (!nomeAluno) return json_({ ok: false, erro: 'Escreva o seu nome antes de enviar.' });
   const resp = body.respostas || {};
+  if (body.acao === 'etapa') {
+    // Diz só se o aluno continua para a próxima etapa (não revela quais questões acertou).
+    const lv = String(body.nivel || '');
+    let a = 0;
+    (prova.dados.questions || []).forEach(function (q) {
+      if (q.level === lv && q.type === 'mc' && resp[q.id] !== undefined && Number(resp[q.id]) === Number(q.answer)) a++;
+    });
+    return json_({ ok: true, continuar: a > (prova.dados.stopAt || 2) });
+  }
   if (body.acao === 'rascunho') {
     salvarRascunho_(prova.codigo, nomeAluno, resp);
     return json_({ ok: true, salvo: true });
@@ -62,7 +72,7 @@ function doPost(e) {
       return json_({ ok: false, erro: 'Esta prova já foi respondida.' });
     }
     const r = corrigir_(prova.dados, resp);
-    const nivel = prova.dados.placement ? calcularNivel_(r.porNivel) : '';
+    const nivel = prova.dados.placement ? (prova.dados.passAt ? nivelPorEtapas_(r.porNivel, prova.dados) : calcularNivel_(r.porNivel)) : '';
     const id = Utilities.getUuid().slice(0, 8);
     const aba = SpreadsheetApp.getActive().getSheetByName(ABA_RESPOSTAS);
     aba.appendRow([
@@ -77,7 +87,7 @@ function doPost(e) {
     if (prova.dados.showResult) {
       saida.acertos = r.acertos; saida.total = r.total;
       saida.nota = r.total ? Math.round(r.acertos / r.total * 100) : 0;
-      if (nivel) saida.nivel = nivel;
+      if (nivel) { saida.nivel = nivel; saida.faixa = faixa_(nivel); }
     }
     return json_(saida);
   } finally {
@@ -109,6 +119,16 @@ function corrigir_(dados, resp) {
     detalhe[q.id] = certo === null ? 'manual' : (certo ? 'certo' : 'errado');
   });
   detalhe._porNivel = porNivel;
+  if (dados.staged && dados.stopAt !== undefined) {
+    // Prova por etapas: só contam as etapas que o aluno chegou a fazer.
+    acertos = 0; total = 0;
+    for (let i = 0; i < NIVEIS.length; i++) {
+      const n = porNivel[NIVEIS[i]];
+      if (!n) continue;
+      acertos += n.a; total += n.t;
+      if (n.a <= dados.stopAt) break;
+    }
+  }
   return { acertos: acertos, total: total, porNivel: porNivel, detalhe: detalhe };
 }
 
@@ -121,6 +141,24 @@ function calcularNivel_(porNivel) {
     if (n.a / n.t >= CORTE) nivel = NIVEIS[i]; else break;
   }
   return nivel;
+}
+
+// Prova v2: passa o nível com passAt acertos (5/8); o resultado é o último nível passado em
+// sequência; plusAt (4/8) no nível seguinte dá "+"; A1 com 3 ou 4 = "A1 em formação".
+function nivelPorEtapas_(porNivel, d) {
+  const a = function (l) { return (porNivel[l] || { a: 0 }).a; };
+  if (a('A1') < d.passAt) return a('A1') > d.stopAt ? 'A1 em formação' : 'Iniciante';
+  let i = 0, nivel = 'A1';
+  for (; i < NIVEIS.length; i++) { if (a(NIVEIS[i]) >= d.passAt) nivel = NIVEIS[i]; else break; }
+  if (i < NIVEIS.length && a(NIVEIS[i]) >= d.plusAt) nivel += '+';
+  return nivel;
+}
+function faixa_(nivel) {
+  const n = String(nivel);
+  if (/^C/.test(n)) return 'avançado';
+  if (/^B/.test(n)) return 'intermediário';
+  if (n === 'A2+') return 'básico, entrando no intermediário';
+  return 'básico';
 }
 
 function buscarProva_(codigo) {

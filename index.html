@@ -86,6 +86,7 @@ header.top>span{font-size:15px;color:var(--sky)}
       <p class="muted">Suas respostas são salvas a cada clique. Pode parar e continuar depois com o mesmo código.</p>
       <div class="fld"><label for="iName">Seu nome completo</label><input id="iName" type="text" autocomplete="name"></div>
     </div>
+    <div class="intro" id="stopMsg" hidden>Você chegou ao seu limite por agora, e isso é ótimo: já temos o que precisamos para saber o seu nível. Falta só a última parte.</div>
     <form id="fExam"></form>
     <div class="err" id="eExam" role="alert"></div>
     <div class="nav">
@@ -108,7 +109,7 @@ header.top>span{font-size:15px;color:var(--sky)}
 const API = window.PROVAS_API || '';
 const POR_ETAPA = 8;
 const $ = id => document.getElementById(id);
-let srvDrafts = false, prova = null, step = 0, steps = 1, sending = false, saveT = null, saveSeq = 0, srvLoadedFor = '';
+let srvDrafts = false, stageKeys = [], skipped = new Set(), prova = null, step = 0, steps = 1, sending = false, saveT = null, saveSeq = 0, srvLoadedFor = '';
 
 function el(tag, attrs, text){const e=document.createElement(tag);if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e}
 function show(v){['vStart','vExam','vDone'].forEach(x=>$(x).hidden=x!==v);$('prog').hidden=v!=='vExam';window.scrollTo(0,0)}
@@ -145,9 +146,12 @@ function montar(salvo){
   $('xIntro').textContent=prova.instrucoes||'Responda as questões e toque em Enviar no final.';
   $('iName').value=salvo._nome||prova.aluno||'';
   const f=$('fExam');f.textContent='';
-  steps=Math.max(1,Math.ceil(prova.questoes.length/POR_ETAPA));
+  skipped=new Set();
+  if(prova.etapas){stageKeys=[];prova.questoes.forEach(q=>{const k=q.etapa||'final';if(!stageKeys.includes(k))stageKeys.push(k)});if(stageKeys.includes('final')){stageKeys=stageKeys.filter(k=>k!=='final');stageKeys.push('final')}steps=stageKeys.length}
+  else steps=Math.max(1,Math.ceil(prova.questoes.length/POR_ETAPA));
   prova.questoes.forEach((q,idx)=>{
-    const box=el('fieldset',{class:'q','data-q':q.id,'data-step':String(Math.floor(idx/POR_ETAPA))});
+    const st=prova.etapas?stageKeys.indexOf(q.etapa||'final'):Math.floor(idx/POR_ETAPA);
+    const box=el('fieldset',{class:'q','data-q':q.id,'data-step':String(st)});
     box.appendChild(el('legend',{class:'n'},'Questão '+(idx+1)+(q.type==='open'?' · resposta escrita':'')));
     if(q.context)box.appendChild(el('div',{class:'ctx'},q.context));
     box.appendChild(el('div',{class:'p'},q.prompt));
@@ -185,6 +189,7 @@ function irPara(s,noScroll){
   document.querySelectorAll('.q').forEach(b=>b.hidden=+b.dataset.step!==step);
   $('head').hidden=step!==0;
   $('bBack').hidden=step===0;
+  $('stopMsg').hidden=!(skipped.size&&stageKeys[step]==='final');
   $('bNext').textContent=step===steps-1?'Enviar prova':'Próxima etapa';
   $('bNext').dataset.armed='';
   $('eExam').textContent='';
@@ -203,7 +208,8 @@ function respostas(){
 function status(t,ok){$('pSave').textContent=t;$('pSave').classList.toggle('ok',!!ok)}
 
 function progresso(salvar){
-  const r=respostas(),tot=prova.questoes.length,feitas=Object.keys(r).length;
+  const vis=prova.questoes.filter(q=>!prova.etapas||!skipped.has(stageKeys.indexOf(q.etapa||'final')));
+  const r=respostas(),tot=vis.length,feitas=vis.filter(q=>r[q.id]!==undefined).length;
   $('pTxt').textContent=feitas+' de '+tot+' respondidas';
   $('pFill').style.width=(tot?feitas/tot*100:0)+'%';
   document.querySelectorAll('.q').forEach(b=>b.classList.toggle('done',r[b.dataset.q]!==undefined));
@@ -241,17 +247,31 @@ async function buscarPorNome(){
 
 async function avancar(){
   if(step===0&&!nome()){$('eExam').textContent='Escreva o seu nome para continuar.';$('iName').focus();return}
-  if(step<steps-1){clearTimeout(saveT);if(nome()&&srvDrafts)salvarOnline();irPara(step+1);return}
+  if(step<steps-1){
+    clearTimeout(saveT);if(nome()&&srvDrafts)salvarOnline();
+    const k=prova.etapas?stageKeys[step]:'';
+    if(k&&k!=='final'){
+      const b=$('bNext');b.disabled=true;const t=b.textContent;b.textContent='Um momento…';
+      let cont=true;
+      try{const d=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'etapa',codigo:prova.codigo,aluno:nome(),nivel:k,respostas:respostas()})})).json();if(d.ok)cont=d.continuar!==false}catch(e){}
+      b.disabled=false;b.textContent=t;
+      skipped=new Set();
+      if(!cont){const fi=stageKeys.indexOf('final');for(let i=step+1;i<steps;i++)if(i!==fi)skipped.add(i);if(fi>=0){irPara(fi);progresso(false);return}enviar(true);return}
+      progresso(false);
+    }
+    irPara(step+1);return}
   enviar();
 }
 
-async function enviar(){
+async function enviar(forcar){
   if(sending)return;
   $('eExam').textContent='';
   if(!nome()){irPara(0);$('eExam').textContent='Escreva o seu nome antes de enviar.';$('iName').focus();return}
-  const r=respostas(),faltam=prova.questoes.length-Object.keys(r).length;
+  const r=respostas();
+  const vis=prova.questoes.filter(q=>!prova.etapas||!skipped.has(stageKeys.indexOf(q.etapa||'final')));
+  const faltam=vis.filter(q=>r[q.id]===undefined).length;
   const b=$('bNext');
-  if(faltam>0&&b.dataset.armed!=='1'){
+  if(!forcar&&faltam>0&&b.dataset.armed!=='1'){
     b.dataset.armed='1';b.textContent='Enviar assim mesmo';
     $('eExam').textContent='Ainda há '+faltam+' questão(ões) sem resposta. Você pode voltar e responder, ou enviar assim mesmo.';
     return;
@@ -273,8 +293,9 @@ function resultado(d){
   const b=$('rBody');b.textContent='';
   if(d.nivel){
     b.appendChild(el('p',{class:'muted'},'Seu nível estimado'));
-    b.appendChild(el('div',{class:'lvl'},d.nivel));
-    b.appendChild(el('p',null,'Você acertou '+d.acertos+' de '+d.total+' questões. O professor vai confirmar o nível e montar o plano das aulas a partir daqui.'));
+    b.appendChild(el('div',Object.assign({class:'lvl'},d.nivel.length>3?{style:'font-size:clamp(40px,10vw,64px)'}:{}),d.nivel));
+    if(d.faixa)b.appendChild(el('p',{style:'font-weight:600;margin-top:-6px'},'Nível '+d.faixa));
+    b.appendChild(el('p',null,'O professor vai confirmar o nível numa conversa rápida na primeira aula e montar o plano a partir daqui.'));
   }else if(d.total!==undefined){
     const box=el('div',{class:'box'});
     box.appendChild(el('h2',null,'Nota: '+d.nota+'%'));
@@ -290,7 +311,7 @@ $('fExam').addEventListener('input',e=>{if(e.target.type!=='radio')progresso()})
 $('iName').addEventListener('input',()=>progresso());
 $('iName').addEventListener('change',buscarPorNome);
 $('bNext').addEventListener('click',avancar);
-$('bBack').addEventListener('click',()=>irPara(step-1));
+$('bBack').addEventListener('click',()=>{let s=step-1;while(s>0&&skipped.has(s))s--;irPara(s)});
 const c=new URLSearchParams(location.search).get('c');
 if(c){$('iCode').value=c;abrir(c)}
 })();
