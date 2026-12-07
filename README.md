@@ -1,4 +1,4 @@
-# Provas de Inglês
+# Pedringlish — Provas de inglês
 
 Site onde o aluno digita o código da prova, responde e envia.
 

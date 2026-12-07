@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Provas de Inglês</title>
+<title>Pedringlish · Provas de inglês</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -13,15 +13,15 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif}
 h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.15;margin:0}
 button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;min-height:48px;padding:0 20px;border:1px solid var(--line);background:#fff;font-weight:600}
+button{cursor:pointer;min-height:48px;padding:0 22px;border:1px solid var(--line);background:#fff;font-weight:600}
 button.pri{background:var(--green);border-color:var(--green);color:#fff}
 button:disabled{opacity:.5;cursor:default}
 button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:2px solid var(--coral);outline-offset:2px}
 input[type=text],textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);background:#fff;font-size:17px}
-header.top{background:var(--green);color:#fff;padding:16px max(4vw,16px)}
-header.top b{font:700 20px "Inter Tight",sans-serif}
-header.top span{display:block;font-size:14px;color:var(--lime)}
-.wrap{max-width:760px;margin:0 auto;padding:28px max(4vw,16px) 120px}
+header.top{background:var(--green);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+header.top b{font:700 22px "Inter Tight",sans-serif;letter-spacing:-.01em}
+header.top span{font-size:14px;color:var(--lime)}
+.wrap{max-width:760px;margin:0 auto;padding:24px max(4vw,16px) 60px}
 .muted{color:var(--mute);font-size:15px}
 .err{background:#ffe6e1;border-left:4px solid var(--coral);padding:10px 14px;margin-top:14px;font-size:15px}
 .err:empty{display:none}
@@ -29,9 +29,17 @@ header.top span{display:block;font-size:14px;color:var(--lime)}
 .start h1{font-size:clamp(30px,6vw,44px)}
 .code{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:22px}
 .code input{text-transform:uppercase;letter-spacing:.08em;font-weight:600}
-.intro{border-left:4px solid var(--green);background:var(--card);padding:14px 16px;margin:18px 0}
+.prog{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}
+.prog .in{max-width:760px;margin:0 auto}
+.prog .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+.prog .row b{font-weight:600}
+.track{height:6px;background:var(--line);margin-top:6px}
+.fill{height:100%;background:var(--green);width:0;transition:width .2s}
+.saved{color:var(--mute)}
+.saved.ok{color:#1f6b3e}
+.intro{border-left:4px solid var(--green);background:var(--card);padding:14px 16px;margin:16px 0}
 .fld label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
-.q{border:1px solid var(--line);border-top:4px solid var(--line);padding:16px;margin-top:14px}
+.q{border:1px solid var(--line);border-top:4px solid var(--line);padding:16px;margin:14px 0 0}
 .q.done{border-top-color:var(--green)}
 .q .n{font-size:13px;font-weight:600;color:var(--mute);float:left;width:100%;padding:0}
 .q .n+*{clear:both}
@@ -41,20 +49,20 @@ header.top span{display:block;font-size:14px;color:var(--lime)}
 .opt:hover{background:var(--card)}
 .opt input{width:20px;height:20px;accent-color:var(--green);flex:none;margin:0}
 .opt:has(input:checked){border-color:var(--green);background:var(--lime)}
-.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px max(4vw,16px);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.bar .prog{flex:1;min-width:160px}
-.bar .track{height:6px;background:var(--line);margin-top:6px}
-.bar .fill{height:100%;background:var(--green);width:0}
-.timer{font-weight:600;font-variant-numeric:tabular-nums}
-.timer.low{color:var(--coral)}
-.res{margin-top:8vh;text-align:left}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:26px;flex-wrap:wrap}
+.nav .sp{flex:1}
+.res{margin-top:8vh}
 .res .lvl{font:700 clamp(64px,16vw,120px)/1 "Inter Tight",sans-serif;color:var(--green);margin:16px 0}
 .res .box{border:1px solid var(--line);border-left:6px solid var(--green);padding:18px 20px;margin-top:18px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header class="top"><b>Provas de Inglês</b><span>Aulas particulares</span></header>
+<header class="top"><b>Pedringlish</b><span>Provas de inglês</span></header>
+<div class="prog" id="prog" hidden><div class="in">
+  <div class="row"><b id="pStep">Etapa 1 de 1</b><span id="pTxt">0 de 0 respondidas</span><span class="saved" id="pSave"></span></div>
+  <div class="track"><div class="fill" id="pFill"></div></div>
+</div></div>
 
 <main class="wrap">
   <section id="vStart" class="start">
@@ -68,13 +76,20 @@ header.top span{display:block;font-size:14px;color:var(--lime)}
   </section>
 
   <section id="vExam" hidden>
-    <p class="muted" id="xCode"></p>
-    <h1 id="xTitle"></h1>
-    <div class="intro" id="xIntro"></div>
-    <div class="fld"><label for="iName">Seu nome completo</label><input id="iName" type="text" autocomplete="name"></div>
+    <div id="head">
+      <p class="muted" id="xCode"></p>
+      <h1 id="xTitle"></h1>
+      <div class="intro" id="xIntro"></div>
+      <p class="muted">Suas respostas são salvas a cada clique. Pode parar e continuar depois com o mesmo código.</p>
+      <div class="fld"><label for="iName">Seu nome completo</label><input id="iName" type="text" autocomplete="name"></div>
+    </div>
     <form id="fExam"></form>
     <div class="err" id="eExam" role="alert"></div>
-    <div style="margin-top:24px"><button class="pri" id="bSend" type="button">Enviar prova</button></div>
+    <div class="nav">
+      <button type="button" id="bBack">Voltar</button>
+      <span class="sp"></span>
+      <button type="button" class="pri" id="bNext">Próxima etapa</button>
+    </div>
   </section>
 
   <section id="vDone" class="res" hidden>
@@ -84,22 +99,19 @@ header.top span{display:block;font-size:14px;color:var(--lime)}
   </section>
 </main>
 
-<div class="bar" id="bar" hidden>
-  <div class="prog"><span id="pTxt">0 de 0 respondidas</span><div class="track"><div class="fill" id="pFill"></div></div></div>
-  <span class="timer" id="tmr"></span>
-  <button class="pri" id="bSend2" type="button">Enviar</button>
-</div>
-
 <script src="config.js"></script>
 <script>
 (function(){
 const API = window.PROVAS_API || '';
+const POR_ETAPA = 8;
 const $ = id => document.getElementById(id);
-let prova = null, started = 0, tick = null, sending = false;
+let srvDrafts = false, prova = null, step = 0, steps = 1, sending = false, saveT = null, saveSeq = 0, srvLoadedFor = '';
 
 function el(tag, attrs, text){const e=document.createElement(tag);if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e}
-function show(v){['vStart','vExam','vDone'].forEach(x=>$(x).hidden=x!==v);$('bar').hidden=v!=='vExam';window.scrollTo(0,0)}
+function show(v){['vStart','vExam','vDone'].forEach(x=>$(x).hidden=x!==v);$('prog').hidden=v!=='vExam';window.scrollTo(0,0)}
 const key = () => 'prova_' + prova.codigo;
+const nome = () => $('iName').value.trim();
+function local(){try{return JSON.parse(localStorage.getItem(key())||'{}')}catch(e){return{}}}
 
 async function abrir(codigo){
   $('eStart').textContent='';
@@ -109,44 +121,66 @@ async function abrir(codigo){
     const r = await fetch(API + '?codigo=' + encodeURIComponent(codigo));
     const d = await r.json();
     if(!d.ok){$('eStart').textContent=d.erro||'Não foi possível abrir a prova.';return}
-    prova = d.prova; montar();
+    prova = d.prova; srvDrafts = 'rascunho' in d;
     history.replaceState(null,'','?c='+encodeURIComponent(prova.codigo));
+    const salvo = Object.assign({}, d.rascunho||{}, local());
+    if(prova.aluno) srvLoadedFor = prova.aluno;
+    montar(salvo);
   }catch(e){$('eStart').textContent='Sem conexão com o servidor. Verifique a internet e tente de novo.'}
   finally{$('bCode').disabled=false;$('bCode').textContent='Abrir prova'}
 }
 
-function montar(){
-  let salvo={};try{salvo=JSON.parse(localStorage.getItem(key())||'{}')}catch(e){}
+function montar(salvo){
   $('xCode').textContent='Código ' + prova.codigo;
   $('xTitle').textContent=prova.titulo;
-  $('xIntro').textContent=prova.instrucoes||'Responda todas as questões e toque em Enviar no final.';
+  $('xIntro').textContent=prova.instrucoes||'Responda as questões e toque em Enviar no final.';
   $('iName').value=salvo._nome||prova.aluno||'';
   const f=$('fExam');f.textContent='';
-  let n=0;
-  prova.questoes.forEach(q=>{
-    n++;
-    const box=el('fieldset',{class:'q','data-q':q.id});box.style.margin='14px 0 0';
-    box.appendChild(el('legend',{class:'n'},'Questão '+n+(q.type==='open'?' · resposta escrita':'')));
+  steps=Math.max(1,Math.ceil(prova.questoes.length/POR_ETAPA));
+  prova.questoes.forEach((q,idx)=>{
+    const box=el('fieldset',{class:'q','data-q':q.id,'data-step':String(Math.floor(idx/POR_ETAPA))});
+    box.appendChild(el('legend',{class:'n'},'Questão '+(idx+1)+(q.type==='open'?' · resposta escrita':'')));
     if(q.context)box.appendChild(el('div',{class:'ctx'},q.context));
     box.appendChild(el('div',{class:'p'},q.prompt));
     if(q.type==='mc'){
       q.options.forEach((o,i)=>{
         const lab=el('label',{class:'opt'});
         const inp=el('input',{type:'radio',name:q.id,value:String(i)});
-        if(String(salvo[q.id])===String(i))inp.checked=true;
         lab.appendChild(inp);lab.appendChild(el('span',null,o));box.appendChild(lab);
       });
     }else if(q.type==='text'){
-      const inp=el('input',{type:'text',name:q.id,autocomplete:'off','aria-label':'Resposta'});inp.value=salvo[q.id]||'';box.appendChild(inp);
+      box.appendChild(el('input',{type:'text',name:q.id,autocomplete:'off','aria-label':'Resposta'}));
     }else{
-      const t=el('textarea',{name:q.id,rows:'6','aria-label':'Resposta'});t.value=salvo[q.id]||'';box.appendChild(t);
+      box.appendChild(el('textarea',{name:q.id,rows:'6','aria-label':'Resposta'}));
     }
     f.appendChild(box);
   });
-  started=salvo._ini||Date.now();
-  progresso();show('vExam');
-  clearInterval(tick);
-  if(prova.duracao){tick=setInterval(relogio,1000);relogio()}else $('tmr').textContent='';
+  preencher(salvo);
+  const r=respostas();
+  const first=prova.questoes.findIndex(q=>r[q.id]===undefined);
+  step=Object.keys(r).length&&first>=0?Math.floor(first/POR_ETAPA):0;
+  show('vExam');irPara(step,true);progresso(false);
+  if(Object.keys(r).length)status('Respostas anteriores recuperadas',true);
+}
+
+function preencher(salvo){
+  prova.questoes.forEach(q=>{
+    const v=salvo[q.id];if(v===undefined)return;
+    if(q.type==='mc'){const i=document.querySelector('input[name="'+q.id+'"][value="'+Number(v)+'"]');if(i)i.checked=true}
+    else{const i=document.querySelector('[name="'+q.id+'"]');if(i&&!i.value)i.value=v}
+  });
+}
+
+function irPara(s,noScroll){
+  step=Math.max(0,Math.min(steps-1,s));
+  document.querySelectorAll('.q').forEach(b=>b.hidden=+b.dataset.step!==step);
+  $('head').hidden=step!==0;
+  $('bBack').hidden=step===0;
+  $('bNext').textContent=step===steps-1?'Enviar prova':'Próxima etapa';
+  $('bNext').dataset.armed='';
+  $('eExam').textContent='';
+  $('pStep').textContent='Etapa '+(step+1)+' de '+steps;
+  if(!noScroll)window.scrollTo(0,0);
 }
 
 function respostas(){
@@ -157,42 +191,72 @@ function respostas(){
   });
   return out;
 }
-function progresso(){
+function status(t,ok){$('pSave').textContent=t;$('pSave').classList.toggle('ok',!!ok)}
+
+function progresso(salvar){
   const r=respostas(),tot=prova.questoes.length,feitas=Object.keys(r).length;
   $('pTxt').textContent=feitas+' de '+tot+' respondidas';
   $('pFill').style.width=(tot?feitas/tot*100:0)+'%';
   document.querySelectorAll('.q').forEach(b=>b.classList.toggle('done',r[b.dataset.q]!==undefined));
-  try{localStorage.setItem(key(),JSON.stringify(Object.assign({},r,{_nome:$('iName').value,_ini:started})))}catch(e){}
+  try{localStorage.setItem(key(),JSON.stringify(Object.assign({},r,{_nome:nome()})))}catch(e){}
+  if(salvar!==false)agendar();
 }
-function relogio(){
-  const rest=Math.max(0,prova.duracao*60-Math.floor((Date.now()-started)/1000));
-  const m=Math.floor(rest/60),s=rest%60;
-  $('tmr').textContent=rest?('Tempo sugerido: '+m+':'+String(s).padStart(2,'0')):'Tempo sugerido esgotado: envie quando puder';
-  $('tmr').classList.toggle('low',rest<300);
+
+function agendar(){
+  clearTimeout(saveT);
+  if(!srvDrafts){status('Respostas salvas neste aparelho',true);return}
+  if(!nome()){status('Salvo neste aparelho. Escreva seu nome para salvar online.');return}
+  status('Salvando…');
+  saveT=setTimeout(salvarOnline,1200);
+}
+async function salvarOnline(){
+  if(sending||!prova)return;
+  const seq=++saveSeq;
+  try{
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'rascunho',codigo:prova.codigo,aluno:nome(),respostas:respostas()})});
+    const d=await res.json();
+    if(seq!==saveSeq)return;
+    if(d.ok)status('Respostas salvas',true);else status('Salvo neste aparelho');
+  }catch(e){if(seq===saveSeq)status('Salvo neste aparelho (sem conexão)')}
+}
+
+// Prova aberta a qualquer aluno: ao escrever o nome, busca respostas salvas em outro aparelho.
+async function buscarPorNome(){
+  const n=nome();if(!srvDrafts||!n||prova.aluno||srvLoadedFor===n)return;
+  srvLoadedFor=n;
+  try{
+    const d=await (await fetch(API+'?codigo='+encodeURIComponent(prova.codigo)+'&aluno='+encodeURIComponent(n))).json();
+    if(d.ok&&d.rascunho&&Object.keys(d.rascunho).length){preencher(d.rascunho);progresso(false);status('Respostas anteriores recuperadas',true)}
+  }catch(e){}
+}
+
+async function avancar(){
+  if(step===0&&!nome()){$('eExam').textContent='Escreva o seu nome para continuar.';$('iName').focus();return}
+  if(step<steps-1){clearTimeout(saveT);if(nome()&&srvDrafts)salvarOnline();irPara(step+1);return}
+  enviar();
 }
 
 async function enviar(){
   if(sending)return;
   $('eExam').textContent='';
-  const nome=$('iName').value.trim();
-  if(!nome){$('eExam').textContent='Escreva o seu nome antes de enviar.';$('iName').focus();return}
+  if(!nome()){irPara(0);$('eExam').textContent='Escreva o seu nome antes de enviar.';$('iName').focus();return}
   const r=respostas(),faltam=prova.questoes.length-Object.keys(r).length;
-  const btns=[$('bSend'),$('bSend2')];
-  if(faltam>0&&$('bSend').dataset.armed!=='1'){
-    btns.forEach(b=>{b.dataset.armed='1';b.textContent='Faltam '+faltam+'. Enviar assim mesmo?'});
-    $('eExam').textContent='Ainda há '+faltam+' questão(ões) sem resposta. Toque de novo para enviar assim mesmo.';
+  const b=$('bNext');
+  if(faltam>0&&b.dataset.armed!=='1'){
+    b.dataset.armed='1';b.textContent='Enviar assim mesmo';
+    $('eExam').textContent='Ainda há '+faltam+' questão(ões) sem resposta. Você pode voltar e responder, ou enviar assim mesmo.';
     return;
   }
-  sending=true;btns.forEach(b=>{b.disabled=true;b.textContent='Enviando…'});
+  sending=true;clearTimeout(saveT);b.disabled=true;b.textContent='Enviando…';
   try{
-    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({codigo:prova.codigo,aluno:nome,respostas:r,inicio:started})});
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({codigo:prova.codigo,aluno:nome(),respostas:r})});
     const d=await res.json();
     if(!d.ok)throw new Error(d.erro||'Não foi possível enviar.');
     try{localStorage.removeItem(key())}catch(e){}
-    clearInterval(tick);resultado(d);
+    resultado(d);
   }catch(e){
-    $('eExam').textContent=(e&&e.message&&!/fetch/i.test(e.message)?e.message:'Sem conexão. Suas respostas continuam salvas aqui; tente enviar de novo.');
-    btns.forEach(b=>{b.disabled=false;b.dataset.armed='';b.textContent=b.id==='bSend'?'Enviar prova':'Enviar'});
+    $('eExam').textContent=(e&&e.message&&!/fetch/i.test(e.message)?e.message:'Sem conexão. Suas respostas continuam salvas; tente enviar de novo.');
+    b.disabled=false;b.dataset.armed='';b.textContent='Enviar prova';
   }finally{sending=false}
 }
 
@@ -212,12 +276,12 @@ function resultado(d){
 }
 
 $('fCode').addEventListener('submit',e=>{e.preventDefault();const c=$('iCode').value.trim();if(c)abrir(c)});
-$('fExam').addEventListener('input',progresso);
-$('fExam').addEventListener('change',progresso);
-$('iName').addEventListener('input',progresso);
-$('bSend').addEventListener('click',enviar);
-$('bSend2').addEventListener('click',enviar);
-window.addEventListener('beforeunload',e=>{if(!$('vExam').hidden&&!sending){e.preventDefault();e.returnValue=''}});
+$('fExam').addEventListener('change',()=>progresso());
+$('fExam').addEventListener('input',e=>{if(e.target.type!=='radio')progresso()});
+$('iName').addEventListener('input',()=>progresso());
+$('iName').addEventListener('change',buscarPorNome);
+$('bNext').addEventListener('click',avancar);
+$('bBack').addEventListener('click',()=>irPara(step-1));
 const c=new URLSearchParams(location.search).get('c');
 if(c){$('iCode').value=c;abrir(c)}
 })();

@@ -1,5 +1,5 @@
 /**
- * Provas — Aulas de Inglês
+ * Pedringlish — Provas de inglês
  * Backend da planilha "Provas — Aulas de Inglês".
  * O site do aluno (GitHub Pages) chama este Web App para:
  *   GET  ?codigo=XXXX        -> devolve a prova SEM o gabarito
@@ -9,6 +9,7 @@
 
 const ABA_PROVAS = 'Provas';
 const ABA_RESPOSTAS = 'Respostas';
+const ABA_RASCUNHOS = 'Rascunhos';
 const NIVEIS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 const CORTE = 0.6; // precisa acertar 60% das questões de um nível para "passar" por ele
 
@@ -22,7 +23,9 @@ function doGet(e) {
     return json_({ ok: false, erro: 'Esta prova já foi respondida. Fale com o professor se precisar refazer.' });
   }
   const d = prova.dados;
+  const nomeRasc = String(prova.aluno || (e.parameter.aluno || '')).trim();
   return json_({
+    rascunho: nomeRasc ? lerRascunho_(prova.codigo, nomeRasc) : null,
     ok: true,
     prova: {
       codigo: prova.codigo,
@@ -30,7 +33,6 @@ function doGet(e) {
       tipo: prova.tipo,
       aluno: prova.aluno,
       instrucoes: d.instructions || '',
-      duracao: d.duration || 0,
       questoes: (d.questions || []).map(function (q) {
         return { id: q.id, type: q.type, prompt: q.prompt, context: q.context || '', options: q.options || [] };
       })
@@ -47,6 +49,10 @@ function doPost(e) {
   const nomeAluno = String(body.aluno || prova.aluno || '').trim().slice(0, 120);
   if (!nomeAluno) return json_({ ok: false, erro: 'Escreva o seu nome antes de enviar.' });
   const resp = body.respostas || {};
+  if (body.acao === 'rascunho') {
+    salvarRascunho_(prova.codigo, nomeAluno, resp);
+    return json_({ ok: true, salvo: true });
+  }
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -65,6 +71,7 @@ function doPost(e) {
       r.acertos, r.total, r.total ? Math.round(r.acertos / r.total * 100) : 0,
       nivel, JSON.stringify(resp).slice(0, 45000), JSON.stringify(r.detalhe).slice(0, 45000), ''
     ]);
+    apagarRascunho_(prova.codigo, nomeAluno);
     const saida = { ok: true, enviado: true };
     if (prova.dados.showResult) {
       saida.acertos = r.acertos; saida.total = r.total;
@@ -131,6 +138,47 @@ function buscarProva_(codigo) {
     }
   }
   return null;
+}
+
+// Rascunhos: respostas salvas enquanto o aluno faz a prova, para continuar depois em qualquer aparelho.
+function abaRascunhos_() {
+  const ss = SpreadsheetApp.getActive();
+  let aba = ss.getSheetByName(ABA_RASCUNHOS);
+  if (!aba) {
+    aba = ss.insertSheet(ABA_RASCUNHOS);
+    aba.appendRow(['Chave', 'Código', 'Aluno', 'Atualizado em', 'Respostas (JSON)']);
+  }
+  return aba;
+}
+function chaveRascunho_(codigo, aluno) { return norm_(codigo) + '|' + norm_(aluno); }
+function linhaRascunho_(aba, chave) {
+  const col = aba.getRange(1, 1, Math.max(aba.getLastRow(), 1), 1).getValues();
+  for (let i = 1; i < col.length; i++) if (String(col[i][0]) === chave) return i + 1;
+  return 0;
+}
+function lerRascunho_(codigo, aluno) {
+  const aba = abaRascunhos_();
+  const n = linhaRascunho_(aba, chaveRascunho_(codigo, aluno));
+  if (!n) return null;
+  try { return JSON.parse(aba.getRange(n, 5).getValue() || '{}'); } catch (err) { return null; }
+}
+function salvarRascunho_(codigo, aluno, resp) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const aba = abaRascunhos_();
+    const chave = chaveRascunho_(codigo, aluno);
+    const linha = [chave, codigo, aluno, Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd HH:mm'), JSON.stringify(resp).slice(0, 45000)];
+    const n = linhaRascunho_(aba, chave);
+    if (n) aba.getRange(n, 1, 1, 5).setValues([linha]); else aba.appendRow(linha);
+  } finally {
+    lock.releaseLock();
+  }
+}
+function apagarRascunho_(codigo, aluno) {
+  const aba = abaRascunhos_();
+  const n = linhaRascunho_(aba, chaveRascunho_(codigo, aluno));
+  if (n) aba.deleteRow(n);
 }
 
 function jaRespondeu_(codigo) {
